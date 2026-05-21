@@ -1,65 +1,91 @@
+'use client'
+
+import { database } from "@/firebase";
 import Image from "next/image";
+import { useEffect, useState } from "react";
+import { collection, getDocs } from "firebase/firestore";
+import VidCard from "./components/VidCard";
 
 export default function Home() {
+  const [data, setData] = useState([]);
+  const [password, setPassword] = useState("");
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [error, setError] = useState("");
+
+  const getData = async () => {
+    try {
+      const collectRef = collection(database, "videos");
+      const snapshot = await getDocs(collectRef);
+      const videoData = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      console.log(videoData);
+      setData(videoData);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+
+
+  // Jab isAuthorized true hoga, tabhi data fetch hoga
+  useEffect(() => {
+    if (isAuthorized) {
+      getData();
+    }
+  }, [isAuthorized]);
+
+  const handlePasswordSubmit = (e) => {
+    e.preventDefault();
+
+    // Yahan apna sahi password daal dena
+    const correctPassword = "comatozze";
+
+    if (password === correctPassword) {
+      setIsAuthorized(true);
+      setError("");
+    } else {
+      setError("Galat password hai bhai! Fir se try karo.");
+    }
+  };
+
+  // 1. Agar authorized nahi hai, toh password screen dikhao
+  if (!isAuthorized) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
+        <form
+          onSubmit={handlePasswordSubmit}
+          className="bg-white p-6 rounded-lg shadow-md w-full max-w-sm"
+        >
+          <h2 className="text-xl font-bold mb-4 text-center text-gray-800">
+            Enter Password to Access Videos
+          </h2>
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full p-2 border border-gray-300 rounded mb-3 text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+          <button
+            type="submit"
+            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded transition duration-200"
+          >
+            Submit
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  // 2. Agar authorized hai, toh main content (videos) dikhao
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="bg-black grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {data.map((vid, idx) => (
+        <VidCard key={vid.id || idx} data={vid} />
+      ))}
     </div>
   );
 }
